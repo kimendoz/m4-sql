@@ -34,6 +34,11 @@ button:disabled{opacity:.5;cursor:wait}
 header{background:var(--band);color:#fff;padding:clamp(24px,4vw,48px) max(5vw,16px)}
 header .in{max-width:1240px;margin:0 auto;display:grid;gap:20px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:end}
 header h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05}
+header .in{position:relative}
+header .in>div:first-child{padding-right:96px}
+header .blocki{position:absolute;top:0;right:0;width:auto;height:72px}
+header .kind{display:inline-block;margin:0 0 14px;padding:8px 20px;border-radius:999px;background:#FF5F05;color:#fff;font-weight:700;font-size:20px;letter-spacing:.01em}
+@media(max-width:600px){header .blocki{height:52px}header .in>div:first-child{padding-right:68px}header .kind{font-size:18px;padding:6px 16px}}
 header p{margin:12px 0 0;color:#d7def0;max-width:62ch}
 .who{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .who label{display:grid;gap:4px;font-size:14px;color:#d7def0}
@@ -51,7 +56,9 @@ pre.code{overflow-x:auto;margin:0;padding:12px 14px;border-radius:8px;background
 </style>
 <header>
   <div class="in">
+    <img class="blocki" src="data:image/png;base64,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" alt="University of Illinois" width="285" height="351">
     <div>
+      <p class="kind">Individual Assignment</p>
       <h1>Module 4: Database controls</h1>
       <p>You are the IT auditor for the company's IT asset database. Some hardware records show a negative purchase cost, most likely keyed with the wrong sign. Find the problem, clean it up, make sure it can't happen again, then design a new table the right way.</p>
     </div>
@@ -392,7 +399,7 @@ function resultHtml(r) {
   if (!r.ok) return errBox(r);
   const withRows = [...r.results].reverse().find((x) => x.fields && x.fields.length);
   if (withRows) return table(withRows);
-  const n = r.results.reduce((a, x) => a + (x.affectedRows || 0), 0);
+  const n = r.results.length ? r.results[r.results.length - 1].affectedRows || 0 : 0; // PGlite reports a running total
   return `<div class="msg ok"><b>Done.</b>${n ? `${n} row${n === 1 ? "" : "s"} changed.` : "The statement ran without errors."}</div>`;
 }
 function remember(q, sql, r) {
