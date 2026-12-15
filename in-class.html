@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Database controls in-class exercise</title>
+<meta name="claude:search" content="An in-class SQL exercise page for an IT asset database. Students insert bad data, try to add constraints, clean the data, add CHECK, UNIQUE and NOT NULL controls, prove they work, and design a table with controls built in, all in Postgres running in the browser. Dark blue header over white step cards with SQL editors, a live schema panel, and a closing discussion table.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Mono:wght@400;500&family=Red+Hat+Text:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--panel:light-dark(#ffffff,#0d1a40);--soft:light-dark(#f4f6fb,#0a1533);--line:light-dark(#d5dae6,#24325c);--ink:light-dark(#10162b,#e9edf7);--mute:light-dark(#4b5572,#a9b2ca);--band:#0b1f4b;--acc:light-dark(#c20d52,#ff5c95);--ok:light-dark(#0b6b3a,#63d69f);--bad:light-dark(#b3261e,#ff8f86);--warn:light-dark(#8a5a00,#f5c26b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display","Red Hat Text",system-ui,sans-serif;line-height:1.1;margin:0}
+code,textarea,pre,.mono{font-family:"Red Hat Mono",ui-monospace,Menlo,Consolas,monospace}
+code{font-size:.92em;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ghost{background:transparent}
+button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 10px!important;padding-inline-start:calc(8em + 10px)!important;text-align:start;white-space:normal!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+header .in{max-width:1240px;margin:0 auto;display:grid;gap:20px}
+header h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05}
+header .in{position:relative}
+header .in>div:first-child{padding-right:96px}
+header .blocki{position:absolute;top:0;right:0;width:auto;height:72px}
+header .kind{display:inline-block;margin:0 0 14px;padding:8px 20px;border-radius:999px;background:#FF5F05;color:#fff;font-weight:700;font-size:20px;letter-spacing:.01em}
+@media(max-width:600px){header .blocki{height:52px}header .in>div:first-child{padding-right:68px}header .kind{font-size:18px;padding:6px 16px}}
+header p{margin:12px 0 0;color:#d7def0;max-width:70ch}
+.dbbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px solid #23407c;padding-top:16px}
+.dbbar button{background:transparent;color:#fff;border-color:#4a66a6}
+.dbbar .b{display:grid;gap:4px;max-width:260px}
+.dbbar small{color:#c3cde6;font-size:13px;line-height:1.35}
+#status{flex:1 1 260px;font-size:15px;color:#d7def0}
+#status b{color:#fff}
+.meter{height:6px;border-radius:3px;background:#23407c;margin-top:6px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:#ff5c95}
+</style>
+<header>
+  <div class="in">
+    <img class="blocki" src="data:image/png;base64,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" alt="University of Illinois" width="285" height="351">
+    <div>
+      <p class="kind">In Class Exercise</p>
+      <h1>Module 4: Database controls</h1>
+      <p>The company's IT asset database accepts almost anything you type into it. Today you'll put bad data in, see why controls can't simply be switched on afterwards, clean up, add the controls, prove they work, and finish by designing a table with the controls built in from the start.</p>
+    </div>
+    <div class="dbbar">
+      <div id="status">Loading the database…<div class="meter"><i id="meter"></i></div></div>
+      <div class="b"><button id="reset" disabled>Reset database</button><small>Puts back the original data. Everything you typed stays.</small></div>
+    </div>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 64px;display:grid;gap:28px;grid-template-columns:minmax(0,1fr) 340px;align-items:start}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}aside{order:-1}}
+.work{display:grid;gap:34px}
+.how{background:var(--soft);border-radius:12px;padding:16px 20px;font-size:15px;color:var(--mute)}
+.how p{margin:0}
+.how p+p{margin-top:6px}
+.part{display:grid;gap:14px}
+.part>.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;border-bottom:2px solid var(--line);padding-bottom:10px}
+.part h2{font-size:clamp(24px,3vw,30px)}
+.part h2 span{display:block;font-family:"Red Hat Text",sans-serif;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin-bottom:4px}
+.part>.top .b{display:grid;gap:4px;max-width:250px}
+.part>.top small{color:var(--mute);font-size:13px;line-height:1.35}
+.part>p,.part>ul{margin:0;max-width:72ch}
+.part>ul{padding-left:22px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:grid;gap:12px}
+.q h3{font-size:20px}
+.q h3 span{color:var(--mute);font-family:"Red Hat Mono",monospace;font-weight:500;font-size:16px;margin-right:6px}
+.q p,.q ul{margin:0;max-width:70ch}
+.q ul{padding-left:22px}
+.q textarea{font-family:"Red Hat Mono",ui-monospace,Menlo,Consolas,monospace;width:100%;min-height:110px;resize:vertical;padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--soft);font-size:15px;line-height:1.5;tab-size:2}
+.hintline{color:var(--mute);font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.out:empty{display:none}
+.out{display:grid;gap:8px;font-size:15px}
+.msg{border-radius:8px;padding:10px 14px;background:var(--soft);border-left:4px solid var(--mute)}
+.msg.ok{border-color:var(--ok)}.msg.bad{border-color:var(--bad)}.msg.warn{border-color:var(--warn)}
+.msg b{display:block}
+.msg .hint{color:var(--mute);margin-top:4px}
+.res{border:1px solid var(--line);border-radius:8px;max-height:360px;overflow:auto}
+.res table{border-collapse:collapse;width:100%;font-size:14px}
+.res th,.res td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.res th{position:sticky;top:0;background:var(--soft);font-weight:600}
+.res td.n{color:var(--mute);font-style:italic}
+.wrap td{white-space:normal}
+.wrap td:first-child{min-width:170px}
+.wrap code{overflow-wrap:normal;white-space:nowrap}
+.ans:empty{display:none}
+.ans{display:grid;gap:8px;border:1px dashed var(--acc);border-radius:8px;padding:12px}
+.ans b{font-size:14px;color:var(--acc)}
+pre.code{overflow-x:auto;margin:0;padding:12px 14px;border-radius:8px;background:var(--soft);border:1px solid var(--line);font-size:14px}
+.opt{border-style:dashed}
+.talk{background:var(--soft);border-radius:12px;padding:16px 20px}
+.talk ol{margin:0;padding-left:22px;display:grid;gap:10px;max-width:72ch}
+.talk h3{font-size:20px;margin-bottom:10px}
+</style>
+<main>
+<div class="work">
+  <div class="how">
+    <p>Every box runs real Postgres in your browser, and the database is yours alone. Nothing you do affects anyone else. <b>Run</b> executes the SQL in a box (or press Ctrl+Enter). Edit any box and experiment: <b>Restore</b> puts the original SQL back.</p>
+    <p>Fell behind, or broke something? Each part has a <b>Catch me up</b> button. It resets your database and runs every earlier step for you, so you're ready to start that part.</p>
+  </div>
+
+  <section class="part" id="p1">
+    <div class="top"><h2><span>Part 1</span>Look around</h2></div>
+    <p>We'll work mostly with the <code>users</code> table: one row per employee. The panel beside the steps lists every table, its columns, and the controls it already has. Open <code>users</code> there. Which columns are required? What rules does the table enforce on <code>status</code> or <code>email</code>?</p>
+    <div class="steps" data-part="1"></div>
+  </section>
+
+  <section class="part" id="p2">
+    <div class="top"><h2><span>Part 2</span>Break it</h2><div class="b"><button data-catch="2">Catch me up</button><small>Resets your database to the original data.</small></div></div>
+    <p>Each of these inserts adds a row that no business would want. Before you press Run, predict: will Postgres accept it?</p>
+    <div class="steps" data-part="2"></div>
+    <p>All four went in. The database checked the data types and the links between tables, and nothing else.</p>
+  </section>
+
+  <section class="part" id="p3">
+    <div class="top"><h2><span>Part 3</span>Try to add controls</h2><div class="b"><button data-catch="3">Catch me up</button><small>Resets, then runs Part 2 for you.</small></div></div>
+    <p>Let's add a rule for each problem. Each statement adds a control to a table that already has data in it. Read each error carefully: which rows are in the way?</p>
+    <div class="steps" data-part="3"></div>
+    <p>Every control was refused. Postgres won't add a rule that the existing rows already break. Two of these were blocked by more than our test rows: the real data was already dirty.</p>
+  </section>
+
+  <section class="part" id="p4">
+    <div class="top"><h2><span>Part 4</span>Find and clean</h2><div class="b"><button data-catch="4">Catch me up</button><small>Resets, then runs Part 2 for you.</small></div></div>
+    <p>We'll write these together. First find the rows in the way, then fix them. Each box has a hint, and <b>Show answer</b> if you get stuck.</p>
+    <div class="steps" data-part="4"></div>
+    <p>Now run 4a, 4b, 4c and 4d again. Each should return no rows.</p>
+  </section>
+
+  <section class="part" id="p5">
+    <div class="top"><h2><span>Part 5</span>Add controls, round 2</h2><div class="b"><button data-catch="5">Catch me up</button><small>Resets, then runs Parts 2 and 4 for you.</small></div></div>
+    <p>The same four statements from Part 3. With the data clean, run them again.</p>
+    <div class="steps" data-part="5"></div>
+    <p>Your new controls now show in pink in the panel.</p>
+  </section>
+
+  <section class="part" id="p6">
+    <div class="top"><h2><span>Part 6</span>Prove the controls work</h2><div class="b"><button data-catch="6">Catch me up</button><small>Resets, then runs Parts 2, 4 and 5 for you.</small></div></div>
+    <p>A control you haven't tested is a control you're hoping works. These are the bad rows from Part 2. Each one should now be rejected. These boxes always undo their insert, so they never change your data.</p>
+    <div class="steps" data-part="6"></div>
+    <p>Look at the error codes. Every code starting with <code>23</code> is an integrity error: a control doing its job.</p>
+  </section>
+
+  <section class="part" id="p7">
+    <div class="top"><h2><span>Part 7</span>Build it right from the start</h2><div class="b"><button data-catch="7">Catch me up</button><small>Resets, then runs Parts 2, 4 and 5 for you.</small></div></div>
+    <p>Parts 2 to 6 were the expensive way: bad data first, cleanup second, controls third. Here is the <code>users</code> table designed with its controls from day one, as a new table called <code>users_governed</code>. Find each control in the statement before you run it.</p>
+    <div class="steps" data-part="7"></div>
+  </section>
+
+  <section class="part" id="p8">
+    <div class="top"><h2><span>Wrap up</span>What do these controls guard against?</h2></div>
+    <p>Each control enforces a data governance principle, and each one closes a door that leads to a real business problem.</p>
+    <div class="scroll"><div class="res" style="max-height:none"><table class="stack wrap">
+      <thead><tr><th>Control</th><th>Principle</th><th>Guards against</th><th>What goes wrong without it</th></tr></thead>
+      <tbody>
+        <tr><td><code>NOT NULL</code> on <code>department_id</code></td><td>Completeness</td><td>Employees who belong to no department</td><td>No manager reviews their access or their equipment. Their assets drop out of every department's cost report.</td></tr>
+        <tr><td><code>UNIQUE</code> on <code>email</code></td><td>Uniqueness</td><td>Two people sharing one identity</td><td>Access granted to one is granted to both, and the audit trail can't say which of them did something.</td></tr>
+        <tr><td><code>PRIMARY KEY</code> on <code>user_id</code></td><td>Uniqueness and completeness</td><td>Duplicate or unidentified employee records</td><td>One person is Terminated in one record and Active in another, so their access never gets removed.</td></tr>
+        <tr><td><code>CHECK</code> on <code>status</code></td><td>Validity</td><td>Made-up values like <code>'Fired'</code> or typos like <code>'Termintaed'</code></td><td>Reports that filter on <code>'Terminated'</code> miss these people, and former employees keep their laptops and logins.</td></tr>
+        <tr><td><code>CHECK</code> on <code>return_date</code></td><td>Validity</td><td>Impossible timelines</td><td>An asset looks returned before it was issued, which hides who really had it.</td></tr>
+        <tr><td><code>FOREIGN KEY</code> on <code>user_id</code></td><td>Referential integrity</td><td>Records that point to nothing</td><td>Equipment checked out to an employee who doesn't exist, with no one to recover it from.</td></tr>
+      </tbody>
+    </table></div></div>
+    <div class="talk">
+      <h3>Discuss</h3>
+      <ol>
+        <li>In 4f we decided which department four employees belong to, based only on their job titles. In a real company, who should make that call? Should the person who maintains the database be allowed to make it?</li>
+        <li>Adding controls to the existing table took five steps. Building <code>users_governed</code> took one. What does that tell you about when controls should be designed?</li>
+        <li>A <code>CHECK</code> can make sure a status is <code>'Active'</code> or <code>'Terminated'</code>. Can it make sure the status is <em>correct</em> for that person? What kind of control would catch that?</li>
+        <li>Pick one of the failures from today's slides. Which of these controls, if any, would have helped?</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="q opt" id="scratch">
+    <h3>Scratch pad</h3>
+    <p>Run anything you like here, for example <code>SELECT * FROM departments;</code></p>
+    <textarea spellcheck="false" aria-label="Scratch pad SQL">SELECT * FROM departments;</textarea>
+    <div class="bar"><button class="go" data-act="run">Run</button></div>
+    <div class="out" aria-live="polite"></div>
+  </section>
+</div>
+
+<style>
+aside{position:sticky;top:16px;background:var(--soft);border-radius:12px;padding:18px;display:grid;gap:12px;max-height:calc(100vh - 32px);overflow:auto}
+@media(max-width:1000px){aside{position:static;max-height:none}}
+aside h2{font-size:20px}
+aside p{margin:0;font-size:14px;color:var(--mute)}
+aside nav{display:flex;flex-wrap:wrap;gap:6px}
+aside nav a{font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 10px}
+aside nav a:hover{border-color:var(--acc)}
+aside details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+aside summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center;gap:8px}
+aside summary small{color:var(--mute);font-weight:400}
+aside ul{list-style:none;margin:6px 0 4px;padding:0;font-size:13.5px;display:grid;gap:3px}
+aside li{display:flex;justify-content:space-between;gap:8px}
+aside li span{color:var(--mute)}
+aside .con{display:block;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+aside .con.new{color:var(--acc);font-weight:600}
+aside h4{margin:8px 0 0;font-size:13px;color:var(--mute);font-weight:600}
+</style>
+<aside aria-label="Your database">
+  <nav aria-label="Parts"><a href="#p1">1</a><a href="#p2">2</a><a href="#p3">3</a><a href="#p4">4</a><a href="#p5">5</a><a href="#p6">6</a><a href="#p7">7</a><a href="#p8">Wrap up</a></nav>
+  <h2>Your database</h2>
+  <p>Tables, columns and controls as they are right now. Controls you add show in pink.</p>
+  <div id="schema"><p>Loading…</p></div>
+</aside>
+</main>
+
+<script type="module">
+import { PGlite } from "./pglite/index.js";
+{
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const KEY = "m4-in-class-v1";
+const FILES = [["./pglite/pglite.wasm", 9465583], ["./pglite/pglite-data.gz.b64.txt", 2483488], ["./pglite/initdb.wasm", 299102], ["./it_assets_class.sql.txt", 135456]];
+
+// ---------- the exercise ----------
+const BAD_STATUS = "INSERT INTO users\nVALUES ('TEST-001', 'Pat Example', 'pat.example@company.com',\n        'Accountant', 1, '2026-01-05', 'Fired');";
+const BAD_EMAIL = "INSERT INTO users\nVALUES ('TEST-002', 'Sam Copy', 'alice.smith@company.com',\n        'Accountant', 1, '2026-01-05', 'Active');";
+const BAD_DEPT = "INSERT INTO users\nVALUES ('TEST-003', 'Jordan Nobody', 'jordan.nobody@company.com',\n        'Data Analyst', NULL, '2026-01-05', 'Active');";
+const BAD_DATES = "INSERT INTO asset_assignments\nVALUES (9001, 5, 'AST-00005', 'b614783f-e2d0', '2026-03-01', '2026-02-01');";
+const C_STATUS = "ALTER TABLE users\nADD CONSTRAINT chk_user_status\nCHECK (status IN ('Active', 'Terminated'));";
+const C_EMAIL = "ALTER TABLE users\nADD CONSTRAINT uq_user_email\nUNIQUE (email);";
+const C_DEPT = "ALTER TABLE users\nALTER COLUMN department_id SET NOT NULL;";
+const C_DATES = "ALTER TABLE asset_assignments\nADD CONSTRAINT chk_return_after_checkout\nCHECK (return_date IS NULL OR return_date >= assignment_date);";
+const STEPS = [
+  { id: "1a", kind: "select", label: "Peek at the users table", sql: "SELECT full_name, email, job_title, department_id, status\nFROM users\nLIMIT 10;" },
+  { id: "1b", kind: "select", label: "Which statuses are in use?", sql: "SELECT status, COUNT(*) AS employees\nFROM users\nGROUP BY status;", note: "Remember these two values. They're the only statuses the business uses." },
+
+  { id: "2a", kind: "change", label: "A user with a made-up status", sql: BAD_STATUS, note: "The business uses only Active and Terminated." },
+  { id: "2b", kind: "change", label: "A user who reuses someone else's email", sql: BAD_EMAIL, note: "alice.smith@company.com already belongs to Alice Smith." },
+  { id: "2c", kind: "change", label: "A user with no department", sql: BAD_DEPT, note: "NULL means the value is missing." },
+  { id: "2d", kind: "change", label: "A tablet returned before it was checked out", sql: BAD_DATES, note: "Asset 5 is a Galaxy Tab. This record says Alice Smith got it on March 1 and returned it on February 1." },
+
+  { id: "3a", kind: "change", label: "Status must be Active or Terminated", sql: C_STATUS, expectFail: true },
+  { id: "3b", kind: "change", label: "No two users can share an email", sql: C_EMAIL, expectFail: true },
+  { id: "3c", kind: "change", label: "Every user must have a department", sql: C_DEPT, expectFail: true },
+  { id: "3d", kind: "change", label: "A return can't come before its checkout", sql: C_DATES, expectFail: true },
+
+  { id: "4a", kind: "select", label: "Find users with no department", hint: "A missing value is NULL. Test for it with IS NULL, because = NULL never matches anything.", answer: "SELECT user_id, full_name, job_title, department_id\nFROM users\nWHERE department_id IS NULL;" },
+  { id: "4b", kind: "select", label: "Find emails used by more than one user", hint: "GROUP BY email, then use HAVING COUNT(*) > 1 to keep only the emails that appear more than once.", answer: "SELECT email, COUNT(*) AS users_with_email\nFROM users\nGROUP BY email\nHAVING COUNT(*) > 1;" },
+  { id: "4c", kind: "select", label: "Find users whose status isn't Active or Terminated", hint: "Use NOT IN with a list of the allowed values.", answer: "SELECT user_id, full_name, status\nFROM users\nWHERE status NOT IN ('Active', 'Terminated');" },
+  { id: "4d", kind: "select", label: "Find checkouts returned before they went out", hint: "In WHERE, compare return_date with assignment_date.", answer: "SELECT *\nFROM asset_assignments\nWHERE return_date < assignment_date;" },
+  { id: "4e", kind: "change", label: "Remove the test rows we inserted", hint: "Our test users have IDs starting with TEST-, and our test checkout is assignment 9001. Use DELETE FROM … WHERE, one statement per table.", answer: "DELETE FROM asset_assignments WHERE assignment_id = 9001;\nDELETE FROM users WHERE user_id IN ('TEST-001', 'TEST-002', 'TEST-003');" },
+  { id: "4f", kind: "change", label: "Give the four real employees a department", hint: "Besides our test user, 4a showed four real employees with no department. Look up department IDs with SELECT * FROM departments; in the scratch pad at the bottom, match each job title to a department, then UPDATE. Before you run it, ask: who should really decide this?", answer: "-- Data Analysts go to Data & Analytics (12)\nUPDATE users SET department_id = 12\nWHERE user_id IN ('704ae37b-2abe', 'fb351add-eee7');\n\n-- The Software Engineer goes to Engineering (4)\nUPDATE users SET department_id = 4\nWHERE user_id = 'b61679e1-bfeb';\n\n-- The Sales Representative goes to Sales (6)\nUPDATE users SET department_id = 6\nWHERE user_id = 'f8556a1f-062a';" },
+  { id: "4g", kind: "change", label: "Give one of the two employees sharing an email a new one", hint: "4b showed that Tony Austin and Sandra Joseph share wwilliams@example.org. Give Sandra (user_id 2ade97eb-d7f2) her own address with UPDATE … SET … WHERE.", answer: "UPDATE users\nSET email = 'sandra.joseph@example.org'\nWHERE user_id = '2ade97eb-d7f2';" },
+
+  { id: "5a", kind: "change", label: "Status must be Active or Terminated", sql: C_STATUS },
+  { id: "5b", kind: "change", label: "No two users can share an email", sql: C_EMAIL },
+  { id: "5c", kind: "change", label: "Every user must have a department", sql: C_DEPT },
+  { id: "5d", kind: "change", label: "A return can't come before its checkout", sql: C_DATES },
+
+  { id: "6a", kind: "try", label: "The made-up status again", sql: BAD_STATUS },
+  { id: "6b", kind: "try", label: "The reused email again", sql: BAD_EMAIL },
+  { id: "6c", kind: "try", label: "The missing department again", sql: BAD_DEPT },
+  { id: "6d", kind: "try", label: "The impossible dates again", sql: BAD_DATES },
+  { id: "6e", kind: "try", label: "Bonus: a checkout for an employee who doesn't exist", sql: "INSERT INTO asset_assignments\nVALUES (9002, 5, 'AST-00005', 'NO-SUCH-USER', '2026-03-01', NULL);", note: "We never added a control for this. Predict what happens, then check the asset_assignments constraints in the panel." },
+
+  { id: "7a", kind: "change", label: "The users table with its controls built in", sql: "CREATE TABLE users_governed (\n  user_id       TEXT PRIMARY KEY,\n  full_name     TEXT NOT NULL,\n  email         TEXT NOT NULL UNIQUE,\n  job_title     TEXT NOT NULL,\n  department_id INTEGER NOT NULL REFERENCES departments (department_id),\n  hire_date     DATE NOT NULL,\n  status        TEXT NOT NULL CHECK (status IN ('Active', 'Terminated'))\n);", rows: 10 },
+  { id: "7b", kind: "try", label: "Try bad data on the new table", sql: "INSERT INTO users_governed\nVALUES ('TEST-001', 'Pat Example', 'pat.example@company.com',\n        'Accountant', 1, '2026-01-05', 'Fired');", note: "Then edit the values to test the other controls. Try a NULL department, department 99, or a missing name. Fix every value and the row is accepted (and undone)." },
+];
+const partOf = (s) => +s.id[0];
+
+// ---------- saved edits ----------
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch {}
+let saveT;
+function store(id, v) { saved[id] = v; clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {} }, 300); }
+
+// ---------- build the step cards ----------
+for (const s of STEPS) {
+  const sec = document.createElement("section");
+  sec.className = "q"; sec.id = "s" + s.id; sec.dataset.kind = s.kind;
+  const initial = saved[s.id] ?? s.sql ?? "";
+  sec.innerHTML = `<h3><span>${esc(s.id)}</span>${esc(s.label)}</h3>
+    ${s.note ? `<p class="hintline">${esc(s.note)}</p>` : ""}
+    ${s.hint ? `<p class="hintline"><b>Hint:</b> ${esc(s.hint)}</p>` : ""}
+    <textarea spellcheck="false" aria-label="${esc(s.id)} SQL" ${s.answer ? 'placeholder="Write your SQL here"' : ""}></textarea>
+    <div class="bar"><button class="go" data-act="run">Run</button>${s.answer ? '<button data-act="show">Show answer</button>' : '<button class="ghost" data-act="restore">Restore</button>'}</div>
+    <div class="ans"></div>
+    <div class="out" aria-live="polite"></div>`;
+  const ta = $("textarea", sec);
+  ta.value = initial;
+  const lines = Math.max(s.rows || 0, (s.sql || s.answer || "").split("\n").length + 1, 4);
+  ta.style.minHeight = Math.min(lines, 16) * 22.5 + 26 + "px";
+  ta.addEventListener("input", () => store(s.id, ta.value));
+  $(`.steps[data-part="${partOf(s)}"]`).append(sec);
+}
+for (const d of document.querySelectorAll(".steps")) d.style.cssText = "display:grid;gap:14px";
+const stepById = (id) => STEPS.find((s) => s.id === id);
+
+// ---------- loading Postgres ----------
+let db = null, busy = false, baseCons = new Set(), files = {};
+async function grab(url, size, done, total) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
+  const reader = res.body.getReader(), parts = [];
+  let got = 0;
+  for (;;) {
+    const { done: end, value } = await reader.read();
+    if (end) break;
+    parts.push(value); got += value.length;
+    progress(done + Math.min(got, size), total);
+  }
+  return new Blob(parts);
+}
+function progress(n, total) {
+  const mb = (x) => (x / 1048576).toFixed(1);
+  $("#status").firstChild.textContent = `Loading the database… ${mb(n)} of ${mb(total)} MB`;
+  $("#meter").style.width = Math.min(100, (n / total) * 100) + "%";
+}
+async function boot() {
+  const total = FILES.reduce((a, f) => a + f[1], 0);
+  let done = 0;
+  const blobs = [];
+  for (const [url, size] of FILES) { blobs.push(await grab(url, size, done, total)); done += size; }
+  $("#status").firstChild.textContent = "Starting Postgres…";
+  files.pg = await WebAssembly.compile(await blobs[0].arrayBuffer());
+  const bin = Uint8Array.from(atob((await blobs[1].text()).trim()), (c) => c.charCodeAt(0));
+  files.bundle = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).blob();
+  files.init = await WebAssembly.compile(await blobs[2].arrayBuffer());
+  files.seed = await blobs[3].text();
+  await fresh();
+  ready("Database ready: 5 tables, 255 employees, 720 hardware assets.");
+}
+async function fresh() {
+  if (db) { try { await db.close(); } catch {} }
+  db = new PGlite({ pgliteWasmModule: files.pg, initdbWasmModule: files.init, fsBundle: files.bundle });
+  await db.waitReady;
+  await db.exec(files.seed);
+  if (!baseCons.size) baseCons = new Set((await db.query("SELECT conname FROM pg_constraint WHERE connamespace = 'public'::regnamespace")).rows.map((r) => r.conname));
+  await schema();
+}
+function ready(text) {
+  $("#status").innerHTML = `<b>${esc(text)}</b>`;
+  for (const b of document.querySelectorAll("button")) b.disabled = false;
+}
+
+// ---------- running SQL ----------
+async function exec(sql) {
+  try { const r = await db.exec(sql); return { ok: true, results: r }; }
+  catch (e) {
+    try { await db.exec("ROLLBACK"); } catch {}
+    return { ok: false, code: e.code || "", msg: e.message || String(e) };
+  }
+}
+async function tryAndUndo(sql) {
+  await db.exec("BEGIN");
+  try { await db.exec(sql); return { ok: true }; }
+  catch (e) { return { ok: false, code: e.code || "", msg: e.message || String(e) }; }
+  finally { try { await db.exec("ROLLBACK"); } catch {} }
+}
+function hint(code, msg) {
+  if (code === "42703" && /column "[A-Z]/.test(msg)) return "Text values need single quotes, like 'Active'. Double quotes mean a column name.";
+  if (code === "42703") return "Check the spelling of the column name, and that it belongs to a table in your FROM clause.";
+  if (code === "42702") return "Two tables have a column with this name. Put the table name or alias in front of it.";
+  if (code === "42P01") return "That table doesn't exist. Check the spelling, or look at the table list in the panel.";
+  if (code === "42601") return "There's a typo in the SQL near the word shown. Check commas, parentheses and quotes.";
+  if (code === "42P07") return "This table already exists. To rebuild it, run DROP TABLE users_governed; in the scratch pad, then run this again.";
+  if (code === "42710" || code === "42P16") return "This control is already in place. Look for it in the panel.";
+  if (code === "23514" && /violated by some row/.test(msg)) return "Rows already in the table break this rule, so Postgres won't add it. Find and clean them first (Part 4).";
+  if (code === "23505" && /could not create unique index/.test(msg)) return "Two or more rows already share a value here, so Postgres can't promise it will be unique. Find and clean the duplicates first (Part 4).";
+  if (code === "23502" && /contains null values/.test(msg)) return "Some rows are already missing this value, so Postgres can't make it required. Find and fill them first (Part 4).";
+  if (code === "23505" && /_pkey/.test(msg)) return "A row with this ID is already in the table. If you ran this step before, it's already done.";
+  if (code === "23514") return "A CHECK control rejected this row.";
+  if (code === "23505") return "That value is already in use, and the column must be unique.";
+  if (code === "23502") return "A required column was left empty.";
+  if (code === "23503" && /update or delete/.test(msg)) return "Other records point to this row, so Postgres won't delete it.";
+  if (code === "23503") return "This value must match a row in another table, and it doesn't.";
+  if (code === "22P02" || code === "22007" || code === "22008") return "A value isn't in the right format for its column, for example text in a number column or an invalid date.";
+  return "";
+}
+function errBox(r, title = "Error", cls = "bad") {
+  const h = hint(r.code, r.msg);
+  return `<div class="msg ${cls}"><b>${esc(title)}</b>${esc(r.msg)}${r.code ? ` <span class="mono">(${esc(r.code)})</span>` : ""}${h ? `<div class="hint">${esc(h)}</div>` : ""}</div>`;
+}
+function fmt(v) {
+  if (v === null || v === undefined) return null;
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  if (typeof v === "object") return JSON.stringify(v);
+  return String(v);
+}
+function table(res) {
+  const cols = res.fields.map((f) => f.name);
+  const rows = res.rows.slice(0, 100);
+  const head = cols.map((c) => `<th>${esc(c)}</th>`).join("");
+  const body = rows.map((r) => "<tr>" + cols.map((c) => { const v = fmt(r[c]); return v === null ? '<td class="n">NULL</td>' : `<td>${esc(v)}</td>`; }).join("") + "</tr>").join("");
+  const note = res.rows.length > 100 ? `Showing 100 of ${res.rows.length} rows.` : `${res.rows.length} row${res.rows.length === 1 ? "" : "s"}.`;
+  return `<div class="res"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div><small>${note}</small>`;
+}
+function resultHtml(r, step) {
+  if (!r.ok) {
+    if (step?.expectFail && r.code.startsWith("23")) return errBox(r, "Refused, as expected.", "warn");
+    return errBox(r);
+  }
+  const withRows = [...r.results].reverse().find((x) => x.fields && x.fields.length);
+  if (withRows) return table(withRows);
+  const n = r.results.length ? r.results[r.results.length - 1].affectedRows || 0 : 0; // PGlite reports a running total
+  const p = step ? partOf(step) : 0;
+  if (p === 2) return `<div class="msg warn"><b>Accepted.</b>Nothing in the database stopped this row.</div>`;
+  if (p === 3 || p === 5) return `<div class="msg ok"><b>Control added.</b>${p === 3 ? "That wasn't supposed to work yet. Did you clean the data already?" : "Look for it in pink in the panel."}</div>`;
+  if (step?.id === "7a") return `<div class="msg ok"><b>Table created.</b>Open users_governed in the panel to see its controls.</div>`;
+  return `<div class="msg ok"><b>Done.</b>${n ? `${n} row${n === 1 ? "" : "s"} changed.` : "The statement ran without errors."}</div>`;
+}
+
+async function run(sec) {
+  const step = stepById(sec.id.slice(1)), kind = sec.dataset.kind || "change";
+  const sql = $("textarea", sec).value.trim(), out = $(".out", sec);
+  if (!sql) { out.innerHTML = '<div class="msg warn"><b>Nothing to run yet.</b>Write your SQL in the box first, or press Show answer.</div>'; return; }
+  if (kind === "try") {
+    const r = await tryAndUndo(sql);
+    if (!r.ok && r.code.startsWith("23")) out.innerHTML = `<div class="msg ok"><b>Rejected. The control did its job.</b>${esc(r.msg)} <span class="mono">(${esc(r.code)})</span><div class="hint">Nothing was saved.</div></div>`;
+    else if (!r.ok) out.innerHTML = errBox(r, "This failed, but not because of a control");
+    else out.innerHTML = `<div class="msg warn"><b>Accepted.</b>No control stopped this row. (It was undone, so nothing was saved.)${partOf(step) === 6 ? " Is the Part 5 control in place? Check the panel, or press Catch me up at the top of Part 6." : ""}</div>`;
+  } else {
+    const r = await exec(sql);
+    out.innerHTML = resultHtml(r, step);
+  }
+  if (kind !== "select") await schema();
+}
+
+// ---------- schema panel ----------
+async function schema() {
+  const cols = (await db.query(`SELECT c.table_name t, c.column_name c, c.data_type d, c.is_nullable nul
+    FROM information_schema.columns c JOIN information_schema.tables t USING (table_schema, table_name)
+    WHERE c.table_schema = 'public' AND t.table_type = 'BASE TABLE' ORDER BY c.table_name, c.ordinal_position`)).rows;
+  const cons = (await db.query(`SELECT conrelid::regclass::text t, conname n, pg_get_constraintdef(oid) d
+    FROM pg_constraint WHERE connamespace = 'public'::regnamespace AND contype <> 'n' ORDER BY 1, 2`)).rows;
+  const open = new Set([...document.querySelectorAll("#schema details[open]")].map((d) => d.dataset.t));
+  const names = [...new Set(cols.map((r) => r.t))];
+  $("#schema").innerHTML = names.map((t) => {
+    const cs = cols.filter((r) => r.t === t), ks = cons.filter((r) => r.t === t);
+    const isNew = ks.some((k) => !baseCons.has(k.n));
+    return `<details data-t="${esc(t)}"${open.has(t) || isNew ? " open" : ""}><summary>${esc(t)} <small>${cs.length} columns</small></summary>
+      <ul>${cs.map((c) => `<li><code>${esc(c.c)}</code><span>${esc(c.d)}${c.nul === "NO" ? ", required" : ""}</span></li>`).join("")}</ul>
+      <h4>Controls</h4>${ks.map((k) => `<span class="con${baseCons.has(k.n) ? "" : " new"}">${esc(k.n)}: ${esc(k.d)}</span>`).join("") || '<span class="con">None</span>'}</details>`;
+  }).join("");
+}
+
+// ---------- reset and catch up ----------
+async function guard(fn) {
+  if (busy || !db) return;
+  busy = true;
+  const btns = [...document.querySelectorAll("button")];
+  btns.forEach((b) => (b.disabled = true));
+  try { await fn(); } finally { busy = false; btns.forEach((b) => (b.disabled = false)); }
+}
+async function reset(text) {
+  $("#status").innerHTML = "<b>Resetting…</b>";
+  await fresh();
+  for (const o of document.querySelectorAll(".out")) o.innerHTML = "";
+  ready(text || "Database reset to the original data.");
+}
+async function catchUp(part) {
+  await reset("Catching up…");
+  // Every earlier step that changes data, using the class's SQL. Part 3 is skipped: it fails by design.
+  const todo = STEPS.filter((s) => partOf(s) < part && partOf(s) !== 3 && s.kind === "change");
+  for (const s of todo) {
+    const r = await exec(s.sql || s.answer);
+    if (!r.ok) { await schema(); return ready(`Catch up stopped at ${s.id}: ${r.msg}`); }
+  }
+  await schema();
+  ready(part === 2 ? "Database reset. You're ready for Part 2." : `Caught up. Your database now looks the way it should at the start of Part ${part}.`);
+  document.getElementById("p" + part).scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// ---------- wiring ----------
+document.addEventListener("click", (e) => {
+  const c = e.target.closest("button[data-catch]");
+  if (c) return guard(() => catchUp(+c.dataset.catch));
+  const b = e.target.closest("button[data-act]");
+  if (!b) return;
+  const sec = b.closest("section"), step = stepById(sec.id.slice(1));
+  if (b.dataset.act === "restore") {
+    const ta = $("textarea", sec); ta.value = step.sql; store(step.id, step.sql); $(".out", sec).innerHTML = ""; return;
+  }
+  if (b.dataset.act === "show") {
+    const box = $(".ans", sec);
+    if (box.innerHTML) { box.innerHTML = ""; b.textContent = "Show answer"; return; }
+    box.innerHTML = `<b>One way to write it</b><pre class="code"><code>${esc(step.answer)}</code></pre><div class="bar"><button data-act="use">Put this in the box</button></div>`;
+    b.textContent = "Hide answer";
+    return;
+  }
+  if (b.dataset.act === "use") {
+    const ta = $("textarea", sec); ta.value = step.answer; store(step.id, step.answer); ta.focus(); return;
+  }
+  guard(() => run(sec));
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.target.matches("section textarea")) {
+    e.preventDefault(); guard(() => run(e.target.closest("section")));
+  }
+});
+$("#reset").addEventListener("click", () => guard(() => reset()));
+
+boot().catch((e) => {
+  $("#status").innerHTML = `<b>The database couldn't start.</b> ${esc(e.message || e)} Try reloading the page, or a current version of Chrome, Edge, Firefox or Safari.`;
+});
+}
+</script>
+</body>
+</html>
