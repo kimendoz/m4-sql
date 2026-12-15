@@ -24,7 +24,9 @@ button:disabled{opacity:.5;cursor:wait}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 10px!important;padding-inline-start:calc(8em + 10px)!important;text-align:start;white-space:normal!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 
@@ -38,6 +40,9 @@ header p{margin:12px 0 0;color:#d7def0;max-width:62ch}
 .who input{min-height:44px;font-size:16px;padding:0 12px;border-radius:8px;border:1px solid #33508f;background:#10295f;color:#fff}
 .dbbar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px solid #23407c;padding-top:16px}
 .dbbar button{background:transparent;color:#fff;border-color:#4a66a6}
+.dbbar .b{display:grid;gap:4px;max-width:230px}
+.dbbar small{color:#c3cde6;font-size:13px;line-height:1.35}
+pre.code{overflow-x:auto;margin:0;padding:12px 14px;border-radius:8px;background:var(--soft);border:1px solid var(--line);font-size:14px}
 #status{flex:1 1 260px;font-size:15px;color:#d7def0}
 #status b{color:#fff}
 .meter{height:6px;border-radius:3px;background:#23407c;margin-top:6px;overflow:hidden}
@@ -56,8 +61,8 @@ header p{margin:12px 0 0;color:#d7def0;max-width:62ch}
     </div>
     <div class="dbbar">
       <div id="status">Loading the database…<div class="meter"><i id="meter"></i></div></div>
-      <button id="replay" disabled>Replay my answers</button>
-      <button id="reset" disabled>Reset database</button>
+      <div class="b"><button id="reset" disabled>Reset database</button><small>Puts back the original data. Your written answers stay.</small></div>
+      <div class="b"><button id="replay" disabled>Replay my answers</button><small>Resets, then re-runs Q4, Q5 and Q7.</small></div>
     </div>
   </div>
 </header>
@@ -103,7 +108,8 @@ main{max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 64px;display:grid
 <div class="work">
   <div class="how">
     <p>Each answer box runs real Postgres in your browser. Your database is your own: nothing you do affects anyone else. <b>Run</b> executes your SQL (or press Ctrl+Enter). <b>Check</b> runs a few quick tests, and the grader runs more after you submit.</p>
-    <p>Your answers save in this browser automatically. The database itself starts fresh each time the page opens, so after reopening, press <b>Replay my answers</b> to re-run Q3, Q4 and Q6.</p>
+    <p>Your answers save in this browser automatically. The database itself starts fresh each time the page opens.</p>
+    <p>Two buttons at the top manage your database. <b>Reset database</b> puts back the original data, removing any changes, constraints or tables you've added. Your written answers stay. <b>Replay my answers</b> resets the database, then re-runs your Q4, Q5 and Q7 answers in order. Use it after reopening the page, or after editing one of those answers.</p>
   </div>
 
   <section class="q opt" id="scratch" data-kind="scratch">
@@ -115,7 +121,7 @@ main{max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 64px;display:grid
   </section>
 
   <section class="q" id="q1" data-kind="select">
-    <h3>Q1. Find <span>4 points</span></h3>
+    <h3>Q1. Find <span>3 points</span></h3>
     <p>Write a query that lists every hardware asset with a negative <code>purchase_cost</code>.</p>
     <ul>
       <li>Return these columns in this order: <code>asset_id</code>, <code>asset_tag</code>, <code>asset_type</code>, <code>model</code>, <code>purchase_cost</code>.</li>
@@ -127,7 +133,7 @@ main{max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 64px;display:grid
   </section>
 
   <section class="q" id="q2" data-kind="select">
-    <h3>Q2. Measure <span>3 points</span></h3>
+    <h3>Q2. Measure the total <span>2 points</span></h3>
     <p>Write one query that measures the problem. It should return a single row with two columns:</p>
     <ul>
       <li>Use <code>COUNT</code> to count the assets with a negative <code>purchase_cost</code>. Label this column <code>bad_assets</code>.</li>
@@ -139,33 +145,64 @@ main{max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 64px;display:grid
     <div class="out" aria-live="polite"></div>
   </section>
 
-  <section class="q" id="q3" data-kind="change">
-    <h3>Q3. Clean <span>4 points</span></h3>
-    <p>These costs were keyed with the wrong sign: the amounts are right, but they should be positive. Write an <code>UPDATE</code> statement that makes these purchase costs positive and changes nothing else. Then run your Q1 query again: it should return no rows.</p>
-    <textarea id="a-q3" spellcheck="false" aria-label="Q3 SQL" placeholder="UPDATE …"></textarea>
+  <section class="q" id="q3" data-kind="select">
+    <h3>Q3. Measure by department <span>3 points</span></h3>
+    <p>An auditor also wants to know whose records are wrong. Write a query that shows, for each department holding a negative-cost asset:</p>
+    <ul>
+      <li><code>department_name</code></li>
+      <li><code>bad_assets</code>: how many of these assets the department holds (use <code>COUNT</code>)</li>
+      <li><code>negative_total</code>: the total of their purchase costs (use <code>SUM</code>)</li>
+    </ul>
+    <p>Return the columns in that order, labeled with exactly those names, and sort by <code>negative_total</code>, most negative first. Run this before Q4: once you clean the data, there's nothing left to find.</p>
+    <p><b>How to build it.</b> A join lines up rows from two tables that share a column. The cost is in one table and the department name is three tables away, so you'll join four tables in this order:</p>
+    <div class="scroll"><div class="res" style="max-height:none"><table class="stack">
+      <thead><tr><th>Step</th><th>Table</th><th>Why you need it</th><th>Link it on</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><code>hardware_assets</code></td><td style="white-space:normal">Where the costs are</td><td style="white-space:normal">Start here, in FROM</td></tr>
+        <tr><td>2</td><td><code>asset_assignments</code></td><td style="white-space:normal">Who has each asset</td><td><code>asset_id</code></td></tr>
+        <tr><td>3</td><td><code>users</code></td><td style="white-space:normal">Which department that person is in</td><td><code>user_id</code></td></tr>
+        <tr><td>4</td><td><code>departments</code></td><td style="white-space:normal">The department's name</td><td><code>department_id</code></td></tr>
+      </tbody>
+    </table></div></div>
+    <p>The first two steps look like this. Add the <code>users</code> and <code>departments</code> joins the same way:</p>
+    <pre class="code"><code>FROM hardware_assets ha
+JOIN asset_assignments aa ON aa.asset_id = ha.asset_id</code></pre>
+    <p>After the joins, add <code>WHERE</code> to keep only negative costs, then <code>GROUP BY</code> the department name, then <code>ORDER BY</code>.</p>
+    <p>Tip: build it one join at a time. After each new join, run <code>SELECT *</code> with your joins and <code>LIMIT 5</code> to see what that table added, then move on.</p>
+    <textarea id="a-q3" spellcheck="false" aria-label="Q3 SQL" placeholder="SELECT …"></textarea>
     <div class="bar"><button class="go" data-act="run">Run</button><button data-act="check">Check</button></div>
     <div class="out" aria-live="polite"></div>
   </section>
 
   <section class="q" id="q4" data-kind="change">
-    <h3>Q4. Prevent <span>5 points</span></h3>
-    <p>Write an <code>ALTER TABLE</code> statement that adds a constraint to <code>hardware_assets</code> so a <code>purchase_cost</code> can never be negative. Your constraint can treat a cost of exactly $0 either way. Only negative costs are tested.</p>
-    <p>Optional, not graded: press <b>Reset database</b>, skip Q3, and run this statement on the original data. What happens, and why?</p>
-    <textarea id="a-q4" spellcheck="false" aria-label="Q4 SQL" placeholder="ALTER TABLE …"></textarea>
+    <h3>Q4. Clean <span>4 points</span></h3>
+    <p>These costs were keyed with the wrong sign: the amounts are right, but they should be positive. Write an <code>UPDATE</code> statement that makes these purchase costs positive and changes nothing else. Then run your Q1 query again: it should return no rows.</p>
+    <p>Made a mistake that changed the wrong data? Press <b>Reset database</b> at the top to put the original data back, then try again.</p>
+    <textarea id="a-q4" spellcheck="false" aria-label="Q4 SQL" placeholder="UPDATE …"></textarea>
     <div class="bar"><button class="go" data-act="run">Run</button><button data-act="check">Check</button></div>
     <div class="out" aria-live="polite"></div>
   </section>
 
-  <section class="q" id="q5" data-kind="try">
-    <h3>Q5. Prove <span>3 points</span></h3>
-    <p>Write one <code>INSERT</code> that adds a new asset with a negative cost, and run it to confirm your Q4 constraint rejects it. Fill in every column and use an <code>asset_id</code> that isn't already taken, so the only thing wrong with the row is its cost. This box always undoes its insert, so it never changes your data.</p>
-    <textarea id="a-q5" spellcheck="false" aria-label="Q5 SQL" placeholder="INSERT INTO hardware_assets …"></textarea>
+  <section class="q" id="q5" data-kind="change">
+    <h3>Q5. Prevent <span>5 points</span></h3>
+    <p>Write an <code>ALTER TABLE</code> statement that adds a constraint to <code>hardware_assets</code> so a <code>purchase_cost</code> can never be negative. Your constraint can treat a cost of exactly $0 either way. Only negative costs are tested.</p>
+    <p>Optional, not graded: press <b>Reset database</b>, skip Q4, and run this statement on the original data. What happens, and why?</p>
+    <textarea id="a-q5" spellcheck="false" aria-label="Q5 SQL" placeholder="ALTER TABLE …"></textarea>
+    <div class="bar"><button class="go" data-act="run">Run</button><button data-act="check">Check</button></div>
+    <div class="out" aria-live="polite"></div>
+  </section>
+
+  <section class="q" id="q6" data-kind="try">
+    <h3>Q6. Prove <span>2 points</span></h3>
+    <p>Write one <code>INSERT</code> that adds a new asset with a negative cost, and run it to confirm your Q5 constraint rejects it. Fill in every column and use an <code>asset_id</code> that isn't already taken, so the only thing wrong with the row is its cost.</p>
+    <p>You should see an error. If your insert is accepted instead, your Q5 constraint isn't working: go back to Q5, fix it, and try again. (If you reopened the page, press <b>Replay my answers</b> first, because your constraint isn't there until Q5 runs again.) This box always undoes its insert, so it never changes your data.</p>
+    <textarea id="a-q6" spellcheck="false" aria-label="Q6 SQL" placeholder="INSERT INTO hardware_assets …"></textarea>
     <div class="bar"><button class="go" data-act="run">Run</button></div>
     <div class="out" aria-live="polite"></div>
   </section>
 
-  <section class="q" id="q6" data-kind="change">
-    <h3>Q6. Build it right from the start <span>9 points</span></h3>
+  <section class="q" id="q7" data-kind="change">
+    <h3>Q7. Build it right from the start <span>9 points</span></h3>
     <p>When retired hardware leaves the company, the company needs a record of when it left and what it sold for. The box below holds a starter <code>CREATE TABLE</code> statement for a new table, <code>asset_disposals</code>. It has the right columns and data types but no controls. Edit it to add the controls below, then run it.</p>
     <div class="scroll"><div class="res" style="max-height:none"><table class="stack">
       <thead><tr><th>Column</th><th>Type</th><th>Controls to add</th></tr></thead>
@@ -176,8 +213,8 @@ main{max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 64px;display:grid
         <tr><td><code>sale_proceeds</code></td><td>NUMERIC(10,2)</td><td style="white-space:normal">Optional (left empty for donated or recycled items). Can't be negative.</td></tr>
       </tbody>
     </table></div></div>
-    <p>Keep the column names and data types as they are, because the grader tests your table by inserting rows into it. To change your table after running it, edit the box and press <b>Replay my answers</b>, which resets the database and re-runs Q3, Q4 and Q6.</p>
-    <textarea id="a-q6" spellcheck="false" aria-label="Q6 SQL" style="min-height:200px">CREATE TABLE asset_disposals (
+    <p>Keep the column names and data types as they are, because the grader tests your table by inserting rows into it. Once the table exists, running the statement again gives an "already exists" error. To change your table, edit the box and press <b>Replay my answers</b>, which resets the database and re-runs Q4, Q5 and Q7.</p>
+    <textarea id="a-q7" spellcheck="false" aria-label="Q7 SQL" style="min-height:200px">CREATE TABLE asset_disposals (
   disposal_id   INTEGER,
   asset_id      INTEGER,
   disposal_date DATE,
@@ -226,11 +263,11 @@ import { PGlite } from "./pglite/index.js";
 {
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const KEY = "m4-db-controls-v2";
-const QS = ["q1", "q2", "q3", "q4", "q5", "q6"];
-const FILES = [["./pglite/pglite.wasm", 9465583], ["./pglite/pglite-data.gz.b64.txt", 2483488], ["./pglite/initdb.wasm", 299102], ["./it_assets.sql.txt", 135805]];
+const KEY = "m4-db-controls-v3";
+const QS = ["q1", "q2", "q3", "q4", "q5", "q6", "q7"];
+const FILES = [["./pglite/pglite.wasm", 9465583], ["./pglite/pglite-data.gz.b64.txt", 2483488], ["./pglite/initdb.wasm", 299102], ["./it_assets.sql.txt", 136095]];
 
-const STARTER = document.getElementById("a-q6").defaultValue;
+const STARTER = document.getElementById("a-q7").defaultValue;
 let db = null, busy = false, baseCons = new Set(), files = {};
 const state = { name: "", netid: "", answers: {}, history: [] };
 
@@ -327,6 +364,7 @@ function hint(code, msg) {
   if (code === "23514") return "A CHECK constraint rejected this row.";
   if (code === "23505") return "That value is already in use, and the column must be unique.";
   if (code === "23502") return "A required column was left empty.";
+  if (code === "23503" && /update or delete/.test(msg)) return "Other records depend on this row (for example, checkout records point to this asset), so Postgres won't delete it. Fix the value instead of deleting the row.";
   if (code === "23503") return "This value must match a row in another table, and it doesn't.";
   if (code === "22P02" || code === "22007" || code === "22008") return "A value isn't in the right format for its column, for example text in a number column or an invalid date.";
   if (code === "42883") return "Postgres doesn't have a function or operator by that name for these types.";
@@ -370,9 +408,9 @@ async function run(sec) {
   if (kind === "try") {
     const r = await inTxn(() => attempt(sql));
     remember(q, sql, r);
-    if (!r.ok && r.code.startsWith("23")) html = `<div class="msg ok"><b>Rejected, as it should be.</b>${esc(r.msg)} <span class="mono">(${esc(r.code)})</span><div class="hint">Make sure this is your Q4 constraint at work, not a duplicate asset_id or a missing column. Nothing was saved.</div></div>`;
+    if (!r.ok && r.code.startsWith("23")) html = `<div class="msg ok"><b>Rejected, as it should be.</b>${esc(r.msg)} <span class="mono">(${esc(r.code)})</span><div class="hint">Make sure this is your Q5 constraint at work, not a duplicate asset_id or a missing column. Nothing was saved.</div></div>`;
     else if (!r.ok) html = errBox(r, "This failed, but not because of a constraint");
-    else html = '<div class="msg warn"><b>Accepted.</b>Postgres let this row in, so no constraint stopped it. (It was undone, so nothing was saved.) Have you run Q3 and Q4 in this session? If you reopened the page, press Replay my answers.</div>';
+    else html = '<div class="msg warn"><b>Accepted.</b>Postgres let this row in, so no constraint stopped it. (It was undone, so nothing was saved.) Go back to Q5 and check your constraint. If you reopened the page, press Replay my answers first.</div>';
   } else {
     const r = await exec(sql);
     remember(q, sql, r);
@@ -383,12 +421,12 @@ async function run(sec) {
 }
 
 // ---------- visible checks ----------
-const COLS = { q1: ["asset_id", "asset_tag", "asset_type", "model", "purchase_cost"], q2: ["bad_assets", "negative_total"] };
+const COLS = { q1: ["asset_id", "asset_tag", "asset_type", "model", "purchase_cost"], q2: ["bad_assets", "negative_total"], q3: ["department_name", "bad_assets", "negative_total"] };
 async function check(sec) {
   const q = sec.id, out = $(".out", sec), sql = $("textarea", sec).value.trim();
   const items = [];
   const add = (pass, text) => items.push(`<li class="${pass ? "p" : ""}"><b>${pass ? "Passed" : "Not yet"}</b><span>${esc(text)}</span></li>`);
-  if (q === "q1" || q === "q2") {
+  if (q === "q1" || q === "q2" || q === "q3") {
     if (!sql) return out.innerHTML = '<div class="msg warn"><b>Nothing to check yet.</b>Write your query first.</div>';
     const r = await inTxn(() => db.exec(sql).then((x) => ({ ok: true, results: x }), (e) => ({ ok: false, code: e.code || "", msg: e.message })));
     if (!r.ok) return out.innerHTML = errBox(r);
@@ -396,16 +434,16 @@ async function check(sec) {
     const got = last ? last.fields.map((f) => f.name) : [];
     add(!!last, "The query returns a result.");
     add(JSON.stringify(got) === JSON.stringify(COLS[q]), `Columns are ${COLS[q].join(", ")}, in that order.`);
-  } else if (q === "q3") {
+  } else if (q === "q4") {
     const r = (await db.query("SELECT COUNT(*) FILTER (WHERE purchase_cost < 0)::int AS neg, COUNT(*)::int AS n FROM hardware_assets")).rows[0];
     add(r.neg === 0, "No negative purchase costs remain.");
     add(r.n === 723, "No assets were deleted (723 rows).");
-  } else if (q === "q4") {
+  } else if (q === "q5") {
     const tag = "INSERT INTO hardware_assets VALUES";
     const res = await inTxn(async () => [await attempt(`${tag} (99901,'AST-99901','Laptop','Dell Latitude 5440','2026-02-01',-1200.00,'In Service')`), await attempt(`${tag} (99902,'AST-99902','Monitor','HP Z24n','2026-02-01',1350.00,'In Service')`)]);
     add(!res[0].ok && res[0].code.startsWith("23"), "A new asset costing -$1,200.00 is rejected.");
     add(res[1].ok, "A new asset costing $1,350.00 is still allowed.");
-  } else if (q === "q6") {
+  } else if (q === "q7") {
     const exists = (await db.query("SELECT to_regclass('public.asset_disposals') IS NOT NULL AS e")).rows[0].e;
     add(exists, "The asset_disposals table exists.");
     if (exists) {
@@ -452,7 +490,7 @@ async function reset(text) {
 async function replay() {
   await reset("Replaying…");
   const notes = [];
-  for (const q of ["q3", "q4", "q6"]) {
+  for (const q of ["q4", "q5", "q7"]) {
     const sql = $("#a-" + q).value.trim();
     if (!sql) { notes.push(`${q.toUpperCase()}: empty`); continue; }
     const r = await exec(sql);
@@ -467,18 +505,18 @@ async function replay() {
 // ---------- submission ----------
 function summary() {
   const done = (q) => (state.answers[q] || "").trim().length > 0;
-  const changed = (state.answers.q6 || STARTER).replace(/\s+/g, " ").trim() !== STARTER.replace(/\s+/g, " ").trim();
+  const changed = (state.answers.q7 || STARTER).replace(/\s+/g, " ").trim() !== STARTER.replace(/\s+/g, " ").trim();
   const rows = [
     ["Name and NetID", !!(state.name && state.netid)],
-    ["Q1. Find", done("q1")], ["Q2. Measure", done("q2")], ["Q3. Clean", done("q3")],
-    ["Q4. Prevent", done("q4")], ["Q5. Prove", done("q5")], ["Q6. Controls added to the starter table", changed],
+    ["Q1. Find", done("q1")], ["Q2. Measure the total", done("q2")], ["Q3. Measure by department", done("q3")],
+    ["Q4. Clean", done("q4")], ["Q5. Prevent", done("q5")], ["Q6. Prove", done("q6")], ["Q7. Controls added to the starter table", changed],
   ];
   $("#summary").innerHTML = rows.map(([t, ok]) => `<li class="${ok ? "p" : ""}"><b>${ok ? "Done" : "To do"}</b><span>${esc(t)}</span></li>`).join("");
 }
 function packet() {
   collect();
   const answers = {}; for (const q of QS) answers[q] = state.answers[q] || "";
-  return JSON.stringify({ assignment: "M4-database-controls", version: 2, name: state.name, netid: state.netid, saved_at: new Date().toLocaleString(), answers, history: state.history }, null, 2);
+  return JSON.stringify({ assignment: "M4-database-controls", version: 3, name: state.name, netid: state.netid, saved_at: new Date().toLocaleString(), answers, history: state.history }, null, 2);
 }
 function needId(out) {
   if (state.name && state.netid) return false;
