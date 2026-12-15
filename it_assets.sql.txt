@@ -1837,3 +1837,8 @@ INSERT INTO hardware_assets VALUES
 (721,'AST-00721','Laptop','Dell Latitude 5440','2025-08-14',-1899.00,'In Service'),
 (722,'AST-00722','Monitor','Dell U2720Q','2025-09-02',-549.99,'In Service'),
 (723,'AST-00723','Tablet','iPad Air','2025-10-21',-799.00,'In Service');
+-- ...and checked out to employees, so the problem can be measured by department.
+INSERT INTO asset_assignments VALUES
+(461,721,'AST-00721','147acbf9-e0dc','2025-08-20',NULL),
+(462,722,'AST-00722','00e27d6c-56ca','2025-09-08',NULL),
+(463,723,'AST-00723','f78c2565-19cc','2025-10-27',NULL);
